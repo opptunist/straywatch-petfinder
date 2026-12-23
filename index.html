@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>STRAYWATCH // Zero-Cost Shelter Triage & Verified Micro-Sponsorship</title>
+<meta name="description" content="Client-side $0/mo PetFinder.my long-stay risk triage (N=14,993, AUC 0.7271) with deterministic anti-bot pledge verification." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #07080c;
+    --surface: #0e1118;
+    --ink: #f2ede4;
+    --muted: #98a0b2;
+    --line: rgba(242,237,228,0.12);
+    --red: #ff5430;
+    --amber: #f5b651;
+    --cyan: #57c7ff;
+    --ok: #4ad295;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: "IBM Plex Mono", ui-monospace, monospace; -webkit-font-smoothing: antialiased; }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center;
+    padding: 16px clamp(18px, 4vw, 56px); background: rgba(7,8,12,0.94); border-bottom: 1px solid var(--line);
+  }
+  .brand { font-family: "Unbounded", sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.14em; display: flex; align-items: center; gap: 10px; }
+  .brand .aswin { color: var(--red); animation: beat 1.7s ease-in-out infinite; display: inline-block; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1.7s ease-in-out infinite; }
+  @keyframes beat { 0%,100% { opacity: 1; transform: scale(1); } 16% { transform: scale(1.06); } 30% { opacity: 0.85; transform: scale(1); } }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
+  .nav { display: flex; gap: 20px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .nav a { color: var(--muted); }
+  .nav a:hover { color: var(--ink); text-decoration: none; }
+  main { max-width: 1160px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 56px) 96px; }
+  .hero { padding: 72px 0 48px; border-bottom: 1px solid var(--line); }
+  .eyebrow { color: var(--amber); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 16px; }
+  h1 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-style: italic; font-size: clamp(40px, 6.8vw, 76px); line-height: 0.98; margin: 0 0 22px; }
+  .lead { max-width: 720px; color: var(--muted); font-size: 13px; line-height: 1.75; margin: 0; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0; border-bottom: 1px solid var(--line); }
+  .metric { padding: 26px 20px 26px 0; border-right: 1px solid var(--line); padding-left: 20px; }
+  .metric:first-child { padding-left: 0; }
+  .metric:last-child { border-right: none; }
+  .m-val { font-family: "Unbounded", sans-serif; font-size: clamp(22px, 3vw, 30px); font-weight: 800; color: var(--ink); }
+  .m-val.red { color: var(--red); }
+  .m-val.cyan { color: var(--cyan); }
+  .m-val.amber { color: var(--amber); }
+  .m-lbl { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 8px; }
+  section { padding: 56px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-family: "Unbounded", sans-serif; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 10px; }
+  .sub { color: var(--muted); font-size: 12px; margin: 0 0 28px; line-height: 1.7; max-width: 760px; }
+  .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 44px; align-items: start; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } .metric { border-right: none; border-bottom: 1px solid var(--line); padding-left: 0; } }
+  .ctrl { margin-bottom: 18px; }
+  .ctrl label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .ctrl label span { color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--red); }
+  select, input[type="text"], input[type="number"] {
+    width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+    padding: 10px 12px; font-family: inherit; font-size: 12px; border-radius: 2px;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .risk-readout { padding: 28px; background: var(--surface); border-top: 2px solid var(--red); }
+  .risk-num { font-family: "Unbounded", sans-serif; font-size: 52px; font-weight: 800; line-height: 1; margin: 8px 0; }
+  .badge { display: inline-block; padding: 4px 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; border: 1px solid currentColor; }
+  .badge.high { color: var(--red); }
+  .badge.med { color: var(--amber); }
+  .badge.low { color: var(--ok); }
+  .bar { height: 6px; background: rgba(255,255,255,0.08); margin: 18px 0; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--red); transition: width 0.2s ease; }
+  .uplift { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 12px; }
+  .uplift-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed rgba(242,237,228,0.08); }
+  .btn {
+    background: transparent; color: var(--ink); border: 1px solid var(--ink); padding: 10px 16px;
+    font-family: inherit; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+  }
+  .btn:hover { background: var(--ink); color: var(--bg); }
+  .btn.red { border-color: var(--red); color: var(--red); }
+  .btn.red:hover { background: var(--red); color: var(--bg); }
+  .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .ledger-row { display: grid; grid-template-columns: 110px 1fr 110px; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 12px; align-items: start; }
+  .verdict { font-weight: 600; letter-spacing: 0.08em; }
+  .verdict.VERIFIED { color: var(--ok); }
+  .verdict.HOLD { color: var(--amber); }
+  .verdict.REJECT { color: var(--red); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--amber); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .note { color: var(--amber); font-size: 11px; line-height: 1.6; border-left: 2px solid var(--amber); padding-left: 12px; margin-top: 16px; }
+  footer { padding-top: 32px; color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span><span>STRAYWATCH // <span class="aswin">ASWIN</span> V</span></div>
+  <nav class="nav">
+    <a href="#triage">Triage</a>
+    <a href="#integrity">Anti-Bot Gate</a>
+    <a href="#proof">CV Proof</a>
+  </nav>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="eyebrow">PetFinder.my // AI Fur Good · Zero-Cost Browser ML ($0.00/mo Hosting)</div>
+    <h1>Every long-stay pet caught before day one.</h1>
+    <p class="lead">
+      A 7.3 KB L2-logistic model trained on <strong>14,993 historical PetFinder.my listings</strong> runs 100% inside your browser in &lt;1 ms — zero API calls, zero GPU bills. Paired with a deterministic anti-bot &amp; claim-integrity gate so micro-sponsorships and community shares fund real rescues instead of Sybil farms.
+    </p>
+  </div>
+
+  <div class="metrics" id="metrics-strip">
+    <div class="metric"><div class="m-val cyan">0.7271</div><div class="m-lbl">5-Fold OOF ROC-AUC</div></div>
+    <div class="metric"><div class="m-val red">59.1%</div><div class="m-lbl">Top-Decile Long-Stay (2.11× Lift)</div></div>
+    <div class="metric"><div class="m-val amber">62.5% → 22.9%</div><div class="m-lbl">0 Photos vs 4+ Photos Risk</div></div>
+    <div class="metric"><div class="m-val">$0.00</div><div class="m-lbl">Monthly Inference Cost (7.3 KB)</div></div>
+  </div>
+
+  <section id="triage">
+    <h2>01 // Live Long-Stay Triage &amp; Listing Optimizer</h2>
+    <p class="sub">Predicts <code>P(AdoptionSpeed == 4)</code> (&gt;100 days in shelter). Load a real anonymized starter case or move any slider to watch exact model weights recalculate live — plus a <strong>SIMULATED</strong> micro-sponsorship checkout (no real payment processed).</p>
+
+    <div class="preset-row" id="presets"></div>
+
+    <div class="grid2">
+      <div>
+        <div class="row2 ctrl">
+          <div><label>Species</label><select id="species"><option value="0">Dog</option><option value="1">Cat</option></select></div>
+          <div><label>Breed Mix</label><select id="mixed"><option value="1">Mixed / Local</option><option value="0">Purebred / Single</option></select></div>
+        </div>
+        <div class="ctrl"><label>Age (months) <span id="age-v">12</span></label><input id="age" type="range" min="0" max="120" value="12" /></div>
+        <div class="ctrl"><label>Photo Count <span id="photos-v">1</span></label><input id="photos" type="range" min="0" max="15" value="1" /></div>
+        <div class="ctrl"><label>Description Length (chars) <span id="desc-v">60</span></label><input id="desc" type="range" min="0" max="1200" step="10" value="60" /></div>
+        <div class="ctrl"><label>Listing Group Quantity <span id="qty-v">1</span></label><input id="qty" type="range" min="1" max="12" value="1" /></div>
+        <div class="ctrl"><label>Adoption Fee (RM) <span id="fee-v">0</span></label><input id="fee" type="range" min="0" max="500" step="10" value="0" /></div>
+        <div class="row2 ctrl">
+          <div><label>Medical Status</label><select id="med"><option value="1">Vaccinated + Dewormed</option><option value="3">Unknown / Missing</option><option value="2">Not Yet Vaccinated</option></select></div>
+          <div><label>Sterilized</label><select id="steril"><option value="0">No / Unknown</option><option value="1">Yes (note confounding)</option></select></div>
+        </div>
+        <div class="row2 ctrl">
+          <div><label>Name Given?</label><select id="named"><option value="1">Named</option><option value="0">Unnamed</option></select></div>
+          <div><label>Has Video?</label><select id="video"><option value="0">No Video</option><option value="1">Has Video</option></select></div>
+        </div>
+      </div>
+
+      <div class="risk-readout">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11px;color:var(--muted);letter-spacing:0.12em;">LONG-STAY RISK (&gt;100 DAYS)</span>
+          <span id="risk-badge" class="badge med">ELEVATED</span>
+        </div>
+        <div class="risk-num" id="risk-pct">—%</div>
+        <div class="bar"><i id="risk-bar" style="width:0%"></i></div>
+        <div id="risk-caption" style="font-size:12px;color:var(--muted);line-height:1.6;">Loading 7.3 KB client-side weights…</div>
+
+        <div class="uplift" id="uplifts"></div>
+
+        <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line);">
+          <div style="font-size:11px;color:var(--amber);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:10px;">Simulated Care Sponsorship (Sandbox Only)</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" onclick="simPledge(2)">+$2 Photo Boost</button>
+            <button class="btn" onclick="simPledge(5)">+$5 Vaccine Care</button>
+            <button class="btn red" onclick="simPledge(10)">+$10 Urgent Rescue</button>
+          </div>
+          <div id="sim-status" style="margin-top:12px;font-size:11px;color:var(--muted);">No real charges — simulated checkout runs through the Anti-Bot Gate below.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="integrity">
+    <h2>02 // Deterministic Anti-Bot &amp; Claim Integrity Gate</h2>
+    <p class="sub">Zero-LLM verifier (&lt;1 ms, fail-closed) protecting the <strong>$5k Community Engagement</strong> lane. Catches velocity bursts, replayed receipts, disposable domains, and promotional claims that contradict the structured shelter record.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+      <button class="btn" onclick="runPresetEvent('clean')">Test Clean Pledge</button>
+      <button class="btn red" onclick="runPresetEvent('burst')">Simulate 4× Bot Burst</button>
+      <button class="btn" onclick="runPresetEvent('mismatch')">Simulate Claim Mismatch</button>
+      <button class="btn" onclick="runPresetEvent('replay')">Simulate Replayed Receipt</button>
+      <button class="btn" onclick="clearLedger()">Reset Ledger</button>
+    </div>
+    <div id="ledger-out"></div>
+  </section>
+
+  <section id="proof">
+    <h2>03 // Measured Evidence Ledger (N = 14,993 · Starter Data Only)</h2>
+    <p class="sub">All metrics computed offline from permitted historic <code>train.csv</code> via 5-fold stratified cross-validation (pure NumPy Newton-IRLS, unstandardized parity error <code>2.78e-16</code>). Zero live scraping of PetFinder.my.</p>
+    <table>
+      <thead><tr><th>Finding</th><th>Measured Rate / Value</th><th>Actionable Takeaway</th></tr></thead>
+      <tbody>
+        <tr><td>Zero photos vs 4+ photos</td><td><strong>62.5%</strong> vs <strong>22.9%</strong> long-stay</td><td>#1 highest-ROI intervention: micro-grants for shelter photo capture.</td></tr>
+        <tr><td>Top-decile model triage</td><td><strong>59.1%</strong> long-stay (<strong>2.11×</strong> lift)</td><td>Top 20% highest-risk pets capture <strong>38.8%</strong> of all &gt;100-day stays.</td></tr>
+        <tr><td>Unnamed vs named listing</td><td><strong>34.7%</strong> vs <strong>27.3%</strong> long-stay</td><td>Zero-cost UI nudge: require a friendly name before publishing.</td></tr>
+        <tr><td>Sterilized confounding trap</td><td><strong>41.6%</strong> (yes) vs <strong>24.4%</strong> (no)</td><td>Older adult pets are far more likely to be sterilized; never present raw correlation as causal.</td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      Anti-scraping compliance: StrayWatch uses only the official PetFinder.my starter CSV tables and synthetic simulated pledges. Zero automated requests touch production PetFinder.my.
+    </div>
+  </section>
+
+  <footer>
+    <span>STRAYWATCH // Built by Aswin V (@opptunist) · $0/mo static edge bundle</span>
+    <span>5-Fold Stratified CV · Zero LLM runtime · Fail-closed verification</span>
+  </footer>
+</main>
+
+<script>
+let MODEL = null;
+const LEDGER = { seenReceipts: new Set(), seenIds: new Set(), actorTs: {}, rows: [] };
+const DISPOSABLE = new Set(["mailinator.com","guerrillamail.com","10minutemail.com","tempmail.com","throwaway.email","yopmail.com"]);
+
+function sigmoid(z) {
+  z = Math.max(-30, Math.min(30, z));
+  return 1 / (1 + Math.exp(-z));
+}
+
+function buildVec(s) {
+  const age = Math.max(0, s.age);
+  const medUnknown = s.med === 3 ? 1 : 0;
+  const vaccYes = s.med === 1 ? 1 : 0;
+  const dewormYes = s.med === 1 ? 1 : 0;
+  const descLen = Math.max(0, s.desc);
+  return [
+    s.isCat,
+    Math.log1p(age),
+    age <= 3 ? 1 : 0,
+    age >= 36 ? 1 : 0,
+    s.mixed,
+    0, // female default
+    0, // group
+    2, // medium size
+    0, // long fur
+    vaccYes,
+    dewormYes,
+    s.steril,
+    medUnknown,
+    0, // injury
+    Math.log1p(Math.max(1, s.qty) - 1),
+    s.fee > 0 ? 1 : 0,
+    Math.log1p(Math.max(0, s.fee)),
+    Math.log1p(Math.max(0, s.photos)),
+    s.photos === 0 ? 1 : 0,
+    s.video,
+    s.named,
+    Math.log1p(descLen),
+    descLen < 20 ? 1 : 0,
+  ];
+}
+
+function predict(s) {
+  const x = buildVec(s);
+  let z = MODEL.intercept;
+  for (let i = 0; i < x.length; i++) z += x[i] * MODEL.weights[i];
+  return sigmoid(z);
+}
+
+function getState() {
+  return {
+    isCat: Number(document.getElementById("species").value),
+    mixed: Number(document.getElementById("mixed").value),
+    age: Number(document.getElementById("age").value),
+    photos: Number(document.getElementById("photos").value),
+    desc: Number(document.getElementById("desc").value),
+    qty: Number(document.getElementById("qty").value),
+    fee: Number(document.getElementById("fee").value),
+    med: Number(document.getElementById("med").value),
+    steril: Number(document.getElementById("steril").value),
+    named: Number(document.getElementById("named").value),
+    video: Number(document.getElementById("video").value),
+  };
+}
+
+function render() {
+  if (!MODEL) return;
+  const s = getState();
+  document.getElementById("age-v").textContent = s.age;
+  document.getElementById("photos-v").textContent = s.photos;
+  document.getElementById("desc-v").textContent = s.desc;
+  document.getElementById("qty-v").textContent = s.qty;
+  document.getElementById("fee-v").textContent = s.fee;
+
+  const p = predict(s);
+  const pct = (p * 100).toFixed(1) + "%";
+  document.getElementById("risk-pct").textContent = pct;
+  document.getElementById("risk-bar").style.width = Math.min(100, p * 100) + "%";
+  const badge = document.getElementById("risk-badge");
+  if (p >= 0.45) { badge.textContent = "HIGH PRIORITY"; badge.className = "badge high"; }
+  else if (p >= 0.25) { badge.textContent = "ELEVATED"; badge.className = "badge med"; }
+  else { badge.textContent = "LOWER RISK"; badge.className = "badge low"; }
+  document.getElementById("risk-caption").textContent =
+    `Baseline across ${MODEL.n_rows.toLocaleString()} historic pets is ${(MODEL.base_rate * 100).toFixed(1)}%. Ratio: ${(p / MODEL.base_rate).toFixed(2)}× baseline.`;
+
+  // Actionable counterfactual deltas
+  const uplifts = [];
+  if (s.photos < 4) uplifts.push(["Upgrade photos → 4", predict({...s, photos: 4}) - p]);
+  if (s.desc < 240) uplifts.push(["Write 240-char story", predict({...s, desc: 240}) - p]);
+  if (s.named === 0) uplifts.push(["Add a pet name", predict({...s, named: 1}) - p]);
+  if (s.video === 0) uplifts.push(["Add 10s shelter clip", predict({...s, video: 1}) - p]);
+  if (s.med !== 1) uplifts.push(["Verify vaccine status", predict({...s, med: 1}) - p]);
+  const uEl = document.getElementById("uplifts");
+  uEl.innerHTML = `<div style="font-size:10px;color:var(--amber);letter-spacing:0.12em;margin-bottom:8px;">COUNTERFACTUAL MODEL UPLIFTS</div>` +
+    (uplifts.length ? uplifts.map(([k, d]) => {
+      const col = d < 0 ? "var(--ok)" : "var(--muted)";
+      const sign = d > 0 ? "+" : "";
+      return `<div class="uplift-row"><span>${k}</span><span style="color:${col};font-weight:600;">${sign}${(d * 100).toFixed(1)} pp</span></div>`;
+    }).join("") : `<div style="color:var(--ok);">Listing already optimized on tracked fields.</div>`);
+}
+
+function loadDemo(c) {
+  document.getElementById("species").value = c.species === "Cat" ? "1" : "0";
+  document.getElementById("mixed").value = c.is_mixed ? "1" : "0";
+  document.getElementById("age").value = Math.min(120, c.age_months);
+  document.getElementById("photos").value = Math.min(15, c.photos);
+  document.getElementById("desc").value = Math.min(1200, c.desc_len);
+  document.getElementById("qty").value = Math.min(12, c.quantity);
+  document.getElementById("fee").value = Math.min(500, c.fee);
+  document.getElementById("med").value = c.vaccinated === 1 ? "1" : (c.vaccinated === 3 ? "3" : "2");
+  document.getElementById("steril").value = c.sterilized === 1 ? "1" : "0";
+  document.getElementById("named").value = (c.name && c.name.toLowerCase() !== "unnamed") ? "1" : "0";
+  document.getElementById("video").value = c.video_amt > 0 ? "1" : "0";
+  render();
+}
+
+function verifyEvent(ev) {
+  const flags = [];
+  let sev = "OK";
+  if (LEDGER.seenIds.has(ev.id)) { flags.push("DUPLICATE_PLEDGE_ID"); sev = "REJECT"; }
+  if (ev.receipt) {
+    if (LEDGER.seenReceipts.has(ev.receipt)) { flags.push("REPLAYED_RECEIPT"); sev = "REJECT"; }
+    else LEDGER.seenReceipts.add(ev.receipt);
+  }
+  if (DISPOSABLE.has(ev.domain)) { flags.push("DISPOSABLE_DOMAIN:" + ev.domain); if (sev !== "REJECT") sev = "HOLD"; }
+  const hist = (LEDGER.actorTs[ev.actor] || []).filter(t => Math.abs(ev.ts - t) <= 60);
+  hist.push(ev.ts);
+  LEDGER.actorTs[ev.actor] = hist;
+  if (hist.length > 3) { flags.push(`VELOCITY_BURST:${hist.length}_in_60s`); sev = "REJECT"; }
+  if (ev.claim && ev.rec) {
+    const low = ev.claim.toLowerCase();
+    if (/\bvaccinated\b/.test(low) && ev.rec.vaccinated !== 1) { flags.push("CLAIM_MISMATCH:vaccinated"); if (sev === "OK") sev = "HOLD"; }
+    if (/\bfree adoption\b/.test(low) && ev.rec.fee > 0) { flags.push("CLAIM_MISMATCH:fee=" + ev.rec.fee); if (sev === "OK") sev = "HOLD"; }
+    if (/\bpuppy|kitten\b/.test(low) && ev.rec.age >= 18) { flags.push("CLAIM_MISMATCH:age=" + ev.rec.age); if (sev === "OK") sev = "HOLD"; }
+  }
+  LEDGER.seenIds.add(ev.id);
+  const verdict = sev === "OK" ? "VERIFIED" : sev;
+  LEDGER.rows.unshift({ id: ev.id, desc: ev.label, verdict, flags });
+  renderLedger();
+  return verdict;
+}
+
+function renderLedger() {
+  const el = document.getElementById("ledger-out");
+  if (!LEDGER.rows.length) { el.innerHTML = `<div style="color:var(--muted);font-size:12px;">Click a test scenario above to inspect deterministic gate verdicts (&lt;1 ms).</div>`; return; }
+  el.innerHTML = LEDGER.rows.slice(0, 8).map(r =>
+    `<div class="ledger-row"><span class="verdict ${r.verdict}">${r.verdict}</span><span>${r.desc}<br><span style="color:var(--muted);font-size:11px;">${r.flags.length ? r.flags.join(" · ") : "clean — payout eligible"}</span></span><span style="color:var(--muted);text-align:right;">${r.id}</span></div>`
+  ).join("");
+}
+
+let seq = 1;
+function simPledge(amt) {
+  const id = "SIM-" + (seq++);
+  const v = verifyEvent({ id, actor: "donor_demo", domain: "gmail.com", ts: Date.now() / 1000, receipt: "rcpt_" + id, label: `Simulated $${amt} care pledge (sandbox)` });
+  document.getElementById("sim-status").textContent = `Sandbox pledge ${id} ($${amt}) → ${v}. No real payment charged.`;
+}
+
+function runPresetEvent(kind) {
+  const now = Date.now() / 1000;
+  if (kind === "clean") verifyEvent({ id: "EVT-" + (seq++), actor: "user_a", domain: "gmail.com", ts: now, receipt: "rc_" + seq, claim: "Vaccinated adult dog", rec: { vaccinated: 1, fee: 0, age: 24 }, label: "Clean verified shelter pledge" });
+  if (kind === "burst") {
+    for (let i = 0; i < 4; i++) verifyEvent({ id: "BOT-" + (seq++), actor: "bot_farm_9", domain: "gmail.com", ts: now + i * 0.5, receipt: "br_" + seq, label: `Bot burst share #${i + 1} (same actor)` });
+  }
+  if (kind === "mismatch") verifyEvent({ id: "MIS-" + (seq++), actor: "user_b", domain: "mailinator.com", ts: now, receipt: "ms_" + seq, claim: "Free adoption vaccinated puppy!", rec: { vaccinated: 2, fee: 150, age: 48 }, label: "Promo claim vs structured record" });
+  if (kind === "replay") {
+    verifyEvent({ id: "REP-" + (seq++), actor: "user_c", domain: "outlook.com", ts: now, receipt: "SHARED_RCPT_42", label: "Original receipt submission" });
+    verifyEvent({ id: "REP-" + (seq++), actor: "user_d", domain: "outlook.com", ts: now + 90, receipt: "SHARED_RCPT_42", label: "Replayed duplicate receipt" });
+  }
+}
+
+function clearLedger() {
+  LEDGER.seenReceipts.clear(); LEDGER.seenIds.clear(); LEDGER.actorTs = {}; LEDGER.rows = [];
+  renderLedger();
+}
+
+["species","mixed","age","photos","desc","qty","fee","med","steril","named","video"].forEach(id =>
+  document.getElementById(id).addEventListener("input", render)
+);
+fetch("./model_weights.json").then(r => r.json()).then(m => {
+  MODEL = m;
+  const pRow = document.getElementById("presets");
+  m.demo_cases.slice(0, 5).forEach(c => {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.textContent = `${c.species} · ${c.age_months}m · ${c.photos}ph (${Math.round(c.oof_risk * 100)}%)`;
+    b.onclick = () => loadDemo(c);
+    pRow.appendChild(b);
+  });
+  loadDemo(m.demo_cases[0]);
+  renderLedger();
+});
+</script>
+</body>
+</html>
